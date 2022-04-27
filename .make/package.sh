@@ -11,7 +11,14 @@ STAGE="$DIST_DIR/deb-root"
 VERSION="${VERSION:-$(git -C "$ROOT_DIR" describe --tags --always --dirty 2>/dev/null || echo 0.0.0)}"
 # Debian versions cannot have a leading "v".
 VERSION="${VERSION#v}"
+# Debian versions must start with a digit; fallback when git yields a bare hash.
+case "$VERSION" in
+  [0-9]*) ;;
+  *) VERSION="0.0.0+${VERSION}" ;;
+esac
 ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
+trap 'rm -rf "$STAGE"' EXIT
+
 MAINTAINER="${MAINTAINER:-$(git -C "$ROOT_DIR" config user.email 2>/dev/null || echo unknown@localhost)}"
 MAINTAINER_NAME="${MAINTAINER_NAME:-$(git -C "$ROOT_DIR" config user.name 2>/dev/null || echo Unknown)}"
 DESCRIPTION="${DESCRIPTION:-$PACKAGE_NAME command-line tool}"
